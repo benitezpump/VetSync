@@ -78,6 +78,21 @@ public class Appointment {
 		this.reason = reason;
 	}
 
+	public boolean seTraslapan(Appointment otra) {
+		return seTraslapaCon(otra);
+	}
+
+	public boolean seTraslapaCon(Appointment otraCita) {
+		boolean mismoVeterinario = veterinarian == otraCita.veterinarian
+				|| (veterinarian.getId() != null && veterinarian.getId().equals(otraCita.veterinarian.getId()));
+		if (!mismoVeterinario) {
+			return false;
+		}
+
+		boolean empiezaAntesDelFinDeLaOtra = startsAt.isBefore(otraCita.endsAt);
+		return empiezaAntesDelFinDeLaOtra && otraCita.startsAt.isBefore(endsAt);
+	}
+
 	@PrePersist
 	void setCreationTimestamps() {
 		Instant now = Instant.now();
