@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VetSync - Citas</title>
+<style>
+  body { font-family: sans-serif; max-width: 900px; margin: 2rem auto; padding: 0 1rem; }
+  fieldset { margin-bottom: 1.5rem; }
+  label { display: block; margin: .5rem 0; }
+  input, select { margin-left: .5rem; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border: 1px solid #ccc; padding: .4rem; text-align: left; }
+  #mensaje { margin: 1rem 0; font-weight: bold; }
+  .error { color: #b00020; }
+  .ok { color: #1b5e20; }
+</style>
+</head>
+<body>
+<h1>VetSync - Citas</h1>
+
+<fieldset>
+  <legend>Consultar citas</legend>
+  <form id="form-consulta">
+    <label>ID del veterinario
+      <input id="consulta-vet" required size="40" placeholder="UUID">
+    </label>
+    <button type="submit">Buscar</button>
+  </form>
+</fieldset>
+
+<table id="tabla">
+  <thead>
+    <tr><th>Mascota</th><th>Inicio</th><th>Fin</th><th>Estado</th><th>Motivo</th></tr>
+  </thead>
+  <tbody></tbody>
+</table>
+
+<p id="mensaje" role="status"></p>
+
+<fieldset>
+  <legend>Agendar cita</legend>
+  <form id="form-cita">
+    <label>ID del veterinario <input id="vet" required size="40" placeholder="UUID"></label>
+    <label>ID de la mascota <input id="pet" required size="40" placeholder="UUID"></label>
+    <label>Inicio <input id="inicio" type="datetime-local" required></label>
+    <label>Fin <input id="fin" type="datetime-local" required></label>
+    <label>Estado
+      <select id="estado">
+        <option>SCHEDULED</option>
+        <option>CONFIRMED</option>
+      </select>
+    </label>
+    <label>Motivo <input id="motivo" size="40"></label>
+    <button type="submit">Agendar</button>
+  </form>
+</fieldset>
+
+<script>
+  const mensaje = document.getElementById('mensaje');
+  const cuerpo = document.querySelector('#tabla tbody');
+
+  function avisar(texto, clase) {
+    mensaje.textContent = texto;
+    mensaje.className = clase || '';
+  }
+
+  function celda(fila, valor) {
+    const td = document.createElement('td');
+    td.textContent = valor == null ? '' : valor;
+    fila.appendChild(td);
+  }
+
+  function formatear(instante) {
+    return new Date(instante).toLocaleString();
+  }
+
+  async function cargarCitas(veterinarioId) {
+    try {
+      const resp = await fetch('/api/citas?veterinarioId=' + encodeURIComponent(veterinarioId));
+      if (!resp.ok) {
+        avisar('No se pudieron cargar las citas (HTTP ' + resp.status + ').', 'error');
+        return;
+      }
+      const citas = await resp.json();
+      cuerpo.replaceChildren();
+      citas.forEach(c => {
+        const tr = document.createElement('tr');
+        celda(tr, c.petId);
+        celda(tr, formatear(c.startsAt));
+        celda(tr, formatear(c.endsAt));
+        celda(tr, c.status);
+        celda(tr, c.reason);
+        cuerpo.appendChild(tr);
+      });
+      avisar(citas.length ? '' : 'Sin citas para este veterinario.');
+    } catch (e) {
+      avisar('Error de red al cargar las citas.', 'error');
+    }
+  }
+
+  document.getElementById('form-consulta').addEventListener('submit', e => {
+    e.preventDefault();
+    cargarCitas(document.getElementById('consulta-vet').value.trim());
+  });
+
+  document.getElementById('form-cita').addEventListener('submit', async e => {
+    e.preventDefault();
+    const veterinarioId = document.getElementById('vet').value.trim();
+    const cita = {
+      petId: document.getElementById('pet').value.trim(),
+      veterinarian: { id: veterinarioId },
+      startsAt: new Date(document.getElementById('inicio').value).toISOString(),
+      endsAt: new Date(document.getElementById('fin').value).toISOString(),
+      status: document.getElementById('estado').value,
+      reason: document.getElementById('motivo').value || null
+    };
+    try {
+      const resp = await fetch('/api/citas', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(cita)
+      });
+      if (resp.status === 409) {
+        avisar('ese horario ya esta ocupado', 'error');
+      } else if (resp.ok) {
+        avisar('Cita agendada.', 'ok');
+        document.getElementById('consulta-vet').value = veterinarioId;
+        await cargarCitas(veterinarioId);
+        avisar('Cita agendada.', 'ok');
+      } else {
+        avisar('No se pudo agendar la cita (HTTP ' + resp.status + ').', 'error');
+      }
+    } catch (err) {
+      avisar('Error de red al agendar la cita.', 'error');
+    }
+  });
+</script>
+</body>
+</html>
