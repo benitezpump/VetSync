@@ -15,3 +15,10 @@
 - Ejecutar `.\mvnw.cmd verify` antes de terminar.
 - No agregar dependencias sin preguntar.
 - Agregar Javadoc a los elementos públicos.
+
+# Ramas
+- `main` es producción; `develop` es integración.
+- Antes de cambiar código, crea desde `develop` una rama `feature/`, `bugfix/`, `chore/` o `refactor/`; las `hotfix/` salen de `main`.
+- Usa nombres cortos, en minúsculas y con guiones, por ejemplo `feature/frontend-citas`.
+- Nunca trabajes directamente en `main` ni en `develop`.
+- Al terminar, ejecuta `.\mvnw.cmd verify`, haz commit en tu rama y propone un título para el pull request.
