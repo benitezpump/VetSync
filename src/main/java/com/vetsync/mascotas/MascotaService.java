@@ -1,5 +1,6 @@
 package com.vetsync.mascotas;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -17,5 +18,15 @@ public class MascotaService {
 
 	public Optional<Pet> buscar(UUID id) {
 		return repositorio.findById(id);
+	}
+
+	/**
+	 * Lista las mascotas de un dueño.
+	 *
+	 * @param duenoId identificador del dueño
+	 * @return mascotas del dueño
+	 */
+	public List<Pet> listarPorDueno(UUID duenoId) {
+		return repositorio.findByOwnerId(duenoId);
 	}
 }
